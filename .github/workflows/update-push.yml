@@ -30,5 +30,6 @@ jobs:
           persist-credentials: false
       - name: Gepubliceerde update aankondigen
         env:
+          GH_TOKEN: ${{ github.token }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
         run: python3 .github/scripts/send_update.py

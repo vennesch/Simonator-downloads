@@ -1,6 +1,6 @@
 """Release metadata to FCM, using short-lived GitHub OIDC; no private key."""
 import json,os,re,sys
-from urllib.parse import urlencode,quote
+from urllib.parse import urlencode,quote,urlsplit
 from urllib.request import Request,urlopen
 from urllib.error import HTTPError
 
@@ -38,8 +38,8 @@ def payload(release,latest,validate=False):
 
 def send(tag,validate=False):
     if not TAG.fullmatch(tag):raise ValueError('Ongeldige releasetag.')
-    release=request('https://api.github.com/repos/'+REPO+'/releases/tags/'+quote(tag,safe=''))
-    latest=request('https://api.github.com/repos/'+REPO+'/releases/latest')
+    release=request('https://api.github.com/repos/'+REPO+'/releases/tags/'+quote(tag,safe=''),token=os.environ.get('GH_TOKEN'))
+    latest=request('https://api.github.com/repos/'+REPO+'/releases/latest',token=os.environ.get('GH_TOKEN'))
     message=payload(release,latest,validate)
     base=os.environ['ACTIONS_ID_TOKEN_REQUEST_URL']
     oidc_url=base+('&' if '?' in base else '?')+urlencode({'audience':AUDIENCE})
@@ -60,5 +60,5 @@ if __name__=='__main__':
         tag=(event.get('release') or {}).get('tag_name') or (event.get('inputs') or {}).get('tag','')
         validate=os.environ.get('DRY_RUN','true')=='true'
         send(tag,validate)
-    except HTTPError as error:raise SystemExit('Pushcontrole/verzending mislukt (HTTP '+str(error.code)+'). Er wordt niet automatisch opnieuw verstuurd.') from None
+    except HTTPError as error:raise SystemExit('Pushcontrole/verzending mislukt ('+str(urlsplit(error.url).hostname)+' HTTP '+str(error.code)+'). Er wordt niet automatisch opnieuw verstuurd.') from None
     except (ValueError,KeyError,OSError):raise SystemExit('Pushcontrole/verzending mislukt. Controleer publicatie en beperkte Firebase-rechten; gevoelige antwoorden worden niet gelogd.') from None
