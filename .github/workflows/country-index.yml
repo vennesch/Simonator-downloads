@@ -11,18 +11,25 @@ concurrency:
 jobs:
   metadata:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 90
     env:
       GH_TOKEN: ${{ github.token }}
+      COUNTRY_INDEX_CACHE: .country-cache
       COUNTRY_INDEX_CONFIG: >-
         {"countries":["AD","AE","AF","AG","AI","AL","AM","AO","AQ","AR","AS","AT","AU","AW","AX","AZ","BA","BB","BD","BE","BF","BG","BH","BI","BJ","BL","BM","BN","BO","BQ","BR","BS","BT","BV","BW","BY","BZ","CA","CC","CD","CF","CG","CH","CI","CK","CL","CM","CN","CO","CR","CU","CV","CW","CX","CY","CZ","DE","DJ","DK","DM","DO","DZ","EC","EE","EG","EH","ER","ES","ET","FI","FJ","FK","FM","FO","FR","GA","GB","GD","GE","GF","GG","GH","GI","GL","GM","GN","GP","GQ","GR","GS","GT","GU","GW","GY","HK","HM","HN","HR","HT","HU","ID","IE","IL","IM","IN","IO","IQ","IR","IS","IT","JE","JM","JO","JP","KE","KG","KH","KI","KM","KN","KP","KR","KW","KY","KZ","LA","LB","LC","LI","LK","LR","LS","LT","LU","LV","LY","MA","MC","MD","ME","MF","MG","MH","MK","ML","MM","MN","MO","MP","MQ","MR","MS","MT","MU","MV","MW","MX","MY","MZ","NA","NC","NE","NF","NG","NI","NL","NO","NP","NR","NU","NZ","OM","PA","PE","PF","PG","PH","PK","PL","PM","PN","PR","PS","PT","PW","PY","QA","RE","RO","RS","RU","RW","SA","SB","SC","SD","SE","SG","SH","SI","SJ","SK","SL","SM","SN","SO","SR","SS","ST","SV","SX","SY","SZ","TC","TD","TF","TG","TH","TJ","TK","TL","TM","TN","TO","TR","TT","TV","TW","TZ","UA","UG","UM","US","UY","UZ","VA","VC","VE","VG","VI","VN","VU","WF","WS","XK","YE","YT","ZA","ZM","ZW"],"styles":{"BR":[["Bossa nova",["bossa nova"]],["Samba",["samba"]],["Tropicália & MPB",["tropicalia","tropicália","mpb"]]],"AR":[["Tango",["tango"]],["Folklore",["argentine folk","chamame","chamamé"]]],"CU":[["Son & salsa",["son cubano","salsa"]],["Afro-Cubaans",["afro-cuban jazz","rumba"]]],"CO":[["Cumbia",["cumbia"]],["Vallenato",["vallenato"]]],"MX":[["Ranchera & mariachi",["ranchera","mariachi"]],["Son jarocho",["son jarocho"]]],"PE":[["Andesmuziek",["andean folk","huayno"]],["Chicha",["chicha","peruvian cumbia"]]],"JM":[["Reggae",["reggae","roots reggae"]],["Ska & rocksteady",["ska","rocksteady"]],["Dub",["dub"]]],"US":[["Blues",["blues"]],["Jazz",["jazz"]],["Country & bluegrass",["country","bluegrass"]],["Soul",["soul"]]],"GB":[["Britse folk",["british folk","english folk","celtic folk"]],["Trip-hop",["trip hop"]],["Britpop",["britpop"]]],"IE":[["Ierse folk",["irish folk","celtic folk","irish traditional"]]],"FR":[["Chanson",["chanson","chanson française"]],["Musette",["musette"]],["French touch",["french house","french touch"]]],"ES":[["Flamenco",["flamenco"]],["Rumba catalana",["rumba catalana"]]],"PT":[["Fado",["fado"]]],"IT":[["Canzone",["canzone","canzone napoletana","italian folk"]],["Italo disco",["italo disco"]]],"GR":[["Rebetiko",["rebetiko","rembetika"]],["Laïko",["laiko","laïko"]]],"TR":[["Anatolische rock",["anatolian rock","anatolian psychedelia"]],["Turkse folk",["turkish folk"]]],"NL":[["Nederpop",["nederpop"]],["Nederfolk",["dutch folk"]],["Nederlandse gabber",["gabber"]]],"DE":[["Krautrock",["krautrock"]],["Kosmische muziek",["berlin school","kosmische musik"]]],"NO":[["Noorse folk",["norwegian folk"]],["Nordic jazz",["nordic jazz","ecm style jazz"]]],"SE":[["Zweedse folk",["swedish folk"]],["Scandinavische jazz",["scandinavian jazz","nordic jazz"]]],"FI":[["Finse folk",["finnish folk"]],["Finse tango",["finnish tango"]]],"PL":[["Poolse folk",["polish folk"]],["Poolse jazz",["polish jazz"]]],"NG":[["Afrobeat",["afrobeat"]],["Jùjú",["juju","jùjú"]],["Highlife",["highlife"]]],"GH":[["Highlife",["highlife"]],["Hiplife",["hiplife"]]],"ET":[["Ethio-jazz",["ethio-jazz","ethiopian jazz"]],["Ethiopische muziek",["ethiopian traditional","ethiopian folk"]]],"ML":[["Malinese blues",["desert blues","malian blues"]],["Mandingmuziek",["manding","mande music","wassoulou"]]],"SN":[["Mbalax",["mbalax"]]],"ZA":[["Zuid-Afrikaanse jazz",["south african jazz","cape jazz"]],["Mbaqanga",["mbaqanga"]],["Kwaito",["kwaito"]]],"ZM":[["Zamrock",["zamrock"]]],"CD":[["Congolese rumba",["congolese rumba","rumba congolaise"]],["Soukous",["soukous"]]],"CV":[["Morna",["morna"]],["Coladeira",["coladeira"]]],"DZ":[["Raï",["rai","raï"]],["Chaâbi",["algerian chaabi","chaabi"]]],"MA":[["Gnawa",["gnawa","gnaoua"]],["Chaâbi",["moroccan chaabi","chaabi"]]],"IN":[["Hindoestaanse muziek",["hindustani classical"]],["Carnatische muziek",["carnatic classical"]]],"PK":[["Qawwali",["qawwali"]]],"JP":[["Japanse jazzfusion",["japanese jazz fusion","jazz fusion"]],["City pop",["city pop"]],["Min’yō",["minyo","min’yō"]]],"ID":[["Gamelan",["gamelan"]],["Dangdut",["dangdut"]]],"AU":[["Aboriginalmuziek",["aboriginal folk","aboriginal music"]]]}}
     steps:
+      - name: Eerder gecontroleerde openbare antwoorden hervatten
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: .country-cache
+          key: country-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: country-v2-
       - name: Publieke artiesten en muziekstijlen controleren
         shell: bash
         run: |
           python3 - <<'PYCODE'
           """Prepare small public MusicBrainz country snapshots; no Qobuz account or audio."""
-          import collections,datetime,hashlib,json,os,re,time,urllib.parse,urllib.request
+          import collections,datetime,hashlib,json,os,re,time,urllib.parse,urllib.request,urllib.error,email.utils,random
           from pathlib import Path
           MBID=re.compile(r'^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$')
           GENRE=re.compile(r'(?<!\w)(?:rock|pop|jazz|folk|classical|electronic|electronica|ambient|soul|funk|blues|reggae|ska|dub|hip hop|hip-hop|rap|metal|punk|country|disco|house|techno|fusion|afrobeat|fado|bossa nova|samba|flamenco|tango|gamelan|highlife|cumbia|salsa|qawwali|raga|traditional)(?!\w)',re.I)
@@ -73,19 +80,34 @@ jobs:
               def __call__(self,path,params):
                   url='https://musicbrainz.org/ws/2/'+path+'?'+urllib.parse.urlencode({**params,'fmt':'json'})
                   folder=os.environ.get('COUNTRY_INDEX_CACHE');cache=Path(folder)/(hashlib.sha256(url.encode()).hexdigest()+'.json') if folder else None
-                  if cache and cache.is_file() and time.time()-cache.stat().st_mtime<86400:return json.loads(cache.read_text())
-                  for attempt in range(3):
-                      time.sleep(max(0,self.next-time.monotonic()));self.next=time.monotonic()+1.1
+                  if cache and cache.is_file() and time.time()-cache.stat().st_mtime<86400:
+                      try:return json.loads(cache.read_text())
+                      except (OSError,ValueError):pass
+                  for attempt in range(7):
+                      time.sleep(max(0,self.next-time.monotonic()));self.next=time.monotonic()+2
                       try:
-                          req=urllib.request.Request(url,headers={'Accept':'application/json','User-Agent':'Simonator-CountryIndex/1.0 (https://github.com/vennesch/Simonator-downloads)'})
-                          with urllib.request.urlopen(req,timeout=10) as response:data=response.read(4*1024*1024+1)
+                          req=urllib.request.Request(url,headers={'Accept':'application/json','User-Agent':'Simonator-CountryIndex/1.1 (https://github.com/vennesch/Simonator-downloads)'})
+                          with urllib.request.urlopen(req,timeout=20) as response:data=response.read(4*1024*1024+1)
                           if len(data)>4*1024*1024:raise ValueError('Metadata te groot')
                           result=json.loads(data)
-                          if cache:cache.parent.mkdir(parents=True,exist_ok=True);cache.write_text(json.dumps(result))
+                          if cache:
+                              cache.parent.mkdir(parents=True,exist_ok=True)
+                              tmp=cache.with_suffix('.tmp');tmp.write_text(json.dumps(result));tmp.replace(cache)
                           return result
-                      except (OSError,ValueError):
-                          if attempt==2:raise
-                          time.sleep(2**attempt)
+                      except (OSError,ValueError) as error:
+                          if isinstance(error,urllib.error.HTTPError) and error.code not in (429,500,502,503,504):raise
+                          if attempt==6:raise
+                          retry=0;zone='network'
+                          if isinstance(error,urllib.error.HTTPError):
+                              value=error.headers.get('Retry-After','0');zone=error.headers.get('X-RateLimit-Zone','server')
+                              try:retry=float(value)
+                              except ValueError:
+                                  try:retry=max(0,email.utils.parsedate_to_datetime(value).timestamp()-time.time())
+                                  except (TypeError,ValueError):pass
+                              error.close()
+                          delay=max(retry,min(60,4*2**attempt))+random.uniform(0,1)
+                          print('MusicBrainz '+zone+': tijdelijk niet beschikbaar; wacht '+str(round(delay))+' s (poging '+str(attempt+2)+'/7)',flush=True)
+                          time.sleep(delay)
           
           if __name__=='__main__':
               config=json.loads(os.environ['COUNTRY_INDEX_CONFIG']);output=os.environ.get('COUNTRY_INDEX_OUTPUT','countries.json')
@@ -93,6 +115,12 @@ jobs:
               with open(output,'w') as stream:json.dump(result,stream,ensure_ascii=False,separators=(',',':'))
               print('Landenindex klaar: '+str(len(result['countries'])))
           PYCODE
+      - name: Openbare tussenresultaten bewaren
+        if: always()
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: .country-cache
+          key: country-v2-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Los databestand publiceren zonder APK-update
         shell: bash
         run: |
