@@ -52,38 +52,55 @@ jobs:
               return row
           
           def build(config,fetch,previous=None,on_country=None):
-              now=datetime.datetime.now(datetime.timezone.utc).isoformat();countries={}
-              for code in config['countries']:
-                  raw=fetch('artist',{'query':'country:'+code+' AND (type:person OR type:group)','limit':40})
-                  rows=[a for a in raw.get('artists',[]) if a.get('country')==code and MBID.fullmatch(a.get('id','')) and isinstance(a.get('name'),str)]
-                  rows.sort(key=lambda a:sum(t['count'] for t in positive_tags(a)),reverse=True)
-                  artists=[]
-                  for row in rows[:6]:
-                      artist={k:row[k] for k in ('id','name','sort-name','country') if k in row};artist['tags']=positive_tags(row)
-                      artist['aliases']=[{'name':a['name']} for a in row.get('aliases',[]) if isinstance(a,dict) and isinstance(a.get('name'),str)][:25];artists.append(artist)
-                  # One album anchor set per country gets the first match ready cheaply.
-                  if artists:
-                      a=artists[0];data=fetch('release-group',{'query':'arid:'+a['id'],'limit':30})
-                      a['detail']={'release-groups':[r for r in data.get('release-groups',[]) if any((v.get('artist') or {}).get('id')==a['id'] for v in r.get('artist-credit',[]) if isinstance(v,dict))]}
-                  known=(config.get('styles') or {}).get(code,[]);counts=collections.Counter()
-                  for artist in artists:
-                      for tag in artist['tags']:
-                          if GENRE.search(tag['name']):counts[tag['name']]+=tag['count']
-                  styles=known or [[tag.title(),[tag]] for tag,_ in counts.most_common(4)]
-                  countries[code]=compact({'artists':artists,'styles':styles,'checkedAt':now})
-                  if on_country:on_country(code,countries[code])
+              now=datetime.datetime.now(datetime.timezone.utc).isoformat();countries={};pending=list(config['countries']);errors={}
+              for pass_number in range(2):
+                  if hasattr(fetch,'attempts'):fetch.attempts=3 if pass_number==0 else 7
+                  failed=[]
+                  for code in pending:
+                      try:
+                          raw=fetch('artist',{'query':'country:'+code+' AND (type:person OR type:group)','limit':40})
+                          rows=[a for a in raw.get('artists',[]) if a.get('country')==code and MBID.fullmatch(a.get('id','')) and isinstance(a.get('name'),str)]
+                          rows.sort(key=lambda a:sum(t['count'] for t in positive_tags(a)),reverse=True)
+                          artists=[]
+                          for row in rows[:6]:
+                              artist={k:row[k] for k in ('id','name','sort-name','country') if k in row};artist['tags']=positive_tags(row)
+                              artist['aliases']=[{'name':a['name']} for a in row.get('aliases',[]) if isinstance(a,dict) and isinstance(a.get('name'),str)][:25];artists.append(artist)
+                          # One album anchor set per country gets the first match ready cheaply.
+                          if artists:
+                              a=artists[0];data=fetch('release-group',{'query':'arid:'+a['id'],'limit':30})
+                              a['detail']={'release-groups':[r for r in data.get('release-groups',[]) if any((v.get('artist') or {}).get('id')==a['id'] for v in r.get('artist-credit',[]) if isinstance(v,dict))]}
+                          known=(config.get('styles') or {}).get(code,[]);counts=collections.Counter()
+                          for artist in artists:
+                              for tag in artist['tags']:
+                                  if GENRE.search(tag['name']):counts[tag['name']]+=tag['count']
+                          styles=known or [[tag.title(),[tag]] for tag,_ in counts.most_common(4)]
+                          countries[code]=compact({'artists':artists,'styles':styles,'checkedAt':now})
+                      except (OSError,ValueError) as error:
+                          countries.pop(code,None);errors[code]=error;failed.append(code)
+                          print(code+': bron tijdelijk niet beschikbaar, later opnieuw',flush=True)
+                          continue
+                      if on_country:on_country(code,countries[code])
+                  pending=failed
+                  if not pending:break
+              if pending:raise OSError('MusicBrainz nog niet beschikbaar voor '+', '.join(pending)+'; tussenresultaten bewaard, niets gepubliceerd') from errors[pending[0]]
               if len(config['countries'])>100 and sum(len(v['artists']) for v in countries.values())<100:raise ValueError('Onvoldoende gegevens; behoud de vorige index')
               return {'schema':1,'complete':True,'generatedAt':now,'source':'MusicBrainz','attribution':'https://musicbrainz.org/doc/About/Data_License','countries':countries}
           
           class Client:
-              def __init__(self):self.next=0
+              def __init__(self):self.next=0;self.attempts=7
               def __call__(self,path,params):
                   url='https://musicbrainz.org/ws/2/'+path+'?'+urllib.parse.urlencode({**params,'fmt':'json'})
                   folder=os.environ.get('COUNTRY_INDEX_CACHE');cache=Path(folder)/(hashlib.sha256(url.encode()).hexdigest()+'.json') if folder else None
                   if cache and cache.is_file() and time.time()-cache.stat().st_mtime<86400:
                       try:return json.loads(cache.read_text())
                       except (OSError,ValueError):pass
-                  for attempt in range(7):
+                  # Album browse uses the primary database, avoiding the overloaded search service.
+                  # Reuse existing search checkpoints first so a resumed build does not refetch them.
+                  if path=='release-group' and params.get('query','').startswith('arid:'):
+                      artist=params['query'][5:]
+                      if not MBID.fullmatch(artist):raise ValueError('Ongeldige artiestidentiteit')
+                      url='https://musicbrainz.org/ws/2/release-group?'+urllib.parse.urlencode({'artist':artist,'inc':'artist-credits+tags','type':'album|ep','release-group-status':'website-default','limit':params.get('limit',30),'fmt':'json'})
+                  for attempt in range(self.attempts):
                       time.sleep(max(0,self.next-time.monotonic()));self.next=time.monotonic()+2
                       try:
                           req=urllib.request.Request(url,headers={'Accept':'application/json','User-Agent':'Simonator-CountryIndex/1.1 (https://github.com/vennesch/Simonator-downloads)'})
@@ -96,7 +113,7 @@ jobs:
                           return result
                       except (OSError,ValueError) as error:
                           if isinstance(error,urllib.error.HTTPError) and error.code not in (429,500,502,503,504):raise
-                          if attempt==6:raise
+                          if attempt==self.attempts-1:raise
                           retry=0;zone='network'
                           if isinstance(error,urllib.error.HTTPError):
                               value=error.headers.get('Retry-After','0');zone=error.headers.get('X-RateLimit-Zone','server')
@@ -106,7 +123,7 @@ jobs:
                                   except (TypeError,ValueError):pass
                               error.close()
                           delay=max(retry,min(60,4*2**attempt))+random.uniform(0,1)
-                          print('MusicBrainz '+zone+': tijdelijk niet beschikbaar; wacht '+str(round(delay))+' s (poging '+str(attempt+2)+'/7)',flush=True)
+                          print('MusicBrainz '+zone+': tijdelijk niet beschikbaar; wacht '+str(round(delay))+' s (poging '+str(attempt+2)+'/'+str(self.attempts)+')',flush=True)
                           time.sleep(delay)
           
           if __name__=='__main__':
