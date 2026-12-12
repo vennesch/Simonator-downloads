@@ -47,6 +47,7 @@ jobs:
                           group={k:r[k] for k in ('id','title','first-release-date','primary-type','secondary-types') if k in r}
                           group['tags']=positive_tags(r)[:10]
                           group['artist-credit']=[{'artist':{k:v['artist'][k] for k in ('id','name') if k in v['artist']}} for v in r.get('artist-credit',[]) if isinstance(v,dict) and isinstance(v.get('artist'),dict)][:5]
+                          if not any(v['artist'].get('id')==a['id'] for v in group['artist-credit']):continue
                           groups.append(group)
                       a['detail']={'release-groups':groups}
               return row
